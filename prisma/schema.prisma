@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  KASIR
+}
+
+enum ServiceType {
+  KILOAN
+  SATUAN
+  EXPRESS
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  DONE
+  CANCELLED
+}
+
+enum PaymentStatus {
+  LUNAS
+  PIUTANG
+}
+
+enum VoucherStatus {
+  ACTIVE
+  USED
+  EXPIRED
+}
+
+model User {
+  id              Int       @id @default(autoincrement())
+  name            String
+  email           String    @unique
+  phone           String?
+  passwordHash    String    @map("password_hash")
+  role            Role      @default(KASIR)
+  accumulatedKg   Float     @default(0) @map("accumulated_kg")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  customerOrders Order[]          @relation("CustomerOrders")
+  createdOrders  Order[]          @relation("OrderCreator")
+  vouchers       Voucher[]
+
+  @@map("users")
+}
+
+model Service {
+  id          Int         @id @default(autoincrement())
+  name        String
+  type        ServiceType
+  price       Float
+  unit        String      @default("kg")
+  description String?
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  orderItems OrderItem[]
+
+  @@map("services")
+}
+
+model Order {
+  id            Int           @id @default(autoincrement())
+  orderCode     String        @unique @map("order_code")
+  customerId    Int?          @map("customer_id")
+  customerName  String        @map("customer_name")
+  customerPhone String?       @map("customer_phone")
+  orderStatus   OrderStatus   @default(PENDING) @map("order_status")
+  paymentStatus PaymentStatus @map("payment_status")
+  totalAmount   Float         @map("total_amount")
+  paidAmount    Float         @default(0) @map("paid_amount")
+  notes         String?       @db.Text
+  voucherId     Int?          @map("voucher_id")
+  createdById   Int           @map("created_by_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  pickupAt      DateTime?     @map("pickup_at")
+
+  customer    User?       @relation("CustomerOrders", fields: [customerId], references: [id])
+  createdBy   User        @relation("OrderCreator", fields: [createdById], references: [id])
+  voucher     Voucher?    @relation(fields: [voucherId], references: [id])
+  items       OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id             Int      @id @default(autoincrement())
+  orderId        Int      @map("order_id")
+  serviceId      Int      @map("service_id")
+  serviceName    String   @map("service_name")
+  serviceType    ServiceType @map("service_type")
+  snapshotPrice  Float    @map("snapshot_price")
+  quantity       Float
+  subtotal       Float
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@map("order_items")
+}
+
+model Voucher {
+  id          Int           @id @default(autoincrement())
+  code        String        @unique
+  userId      Int           @map("user_id")
+  description String
+  discountKg  Float?        @map("discount_kg")
+  discountPct Float?        @map("discount_pct")
+  status      VoucherStatus @default(ACTIVE)
+  expiresAt   DateTime?     @map("expires_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user   User    @relation(fields: [userId], references: [id])
+  orders Order[]
+
+  @@map("vouchers")
+}

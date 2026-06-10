@@ -20,9 +20,17 @@ export async function sendWhatsApp(target: string, message: string): Promise<{ s
     body: form,
   });
 
-  const data = await res.json();
+  let data: any = {};
+  try {
+    data = await res.json();
+  } catch {
+    return { success: false, error: `HTTP ${res.status} — respons tidak valid dari Fonnte` };
+  }
+
   if (!res.ok || data.status === false) {
-    return { success: false, error: data.reason ?? data.message ?? "Unknown error" };
+    const reason = data.reason ?? data.message ?? data.detail ?? "Unknown error";
+    console.error("[Fonnte] Gagal:", reason, data);
+    return { success: false, error: reason };
   }
   return { success: true };
 }

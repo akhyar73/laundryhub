@@ -196,16 +196,22 @@ export function OrderCard({ order, onUpdate }: OrderCardProps) {
                 💰 Catat Pembayaran
               </Button>
             )}
-            {order.orderStatus === "DONE" && order.customerPhone && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleSendPickupWa}
-                loading={sendingWa}
-                className="border-green-300 text-green-700 hover:bg-green-50"
-              >
-                {waSent ? "✅ WA Terkirim" : "📲 Beritahu Siap Ambil"}
-              </Button>
+            {order.orderStatus === "DONE" && (
+              order.customerPhone ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSendPickupWa}
+                  loading={sendingWa}
+                  className="border-green-300 text-green-700 hover:bg-green-50"
+                >
+                  {waSent ? "✅ WA Terkirim" : "📲 Beritahu Siap Ambil"}
+                </Button>
+              ) : (
+                <span className="text-xs text-gray-400 flex items-center gap-1 px-2 py-1 bg-gray-50 rounded-lg border border-gray-200">
+                  📵 Tidak ada no. HP
+                </span>
+              )
             )}
             <button
               onClick={() => setExpanded((p) => !p)}

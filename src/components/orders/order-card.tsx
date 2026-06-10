@@ -51,6 +51,8 @@ export function OrderCard({ order, onUpdate }: OrderCardProps) {
   const [showCancel, setShowCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
+  const [sendingWa, setSendingWa] = useState(false);
+  const [waSent, setWaSent] = useState(false);
 
   const canAdvance = order.orderStatus === "PENDING" || order.orderStatus === "PROCESSING";
   const canCancel  = order.orderStatus !== "DONE" && order.orderStatus !== "CANCELLED";
@@ -83,6 +85,26 @@ export function OrderCard({ order, onUpdate }: OrderCardProps) {
     if (data) onUpdate({ orderStatus: "CANCELLED" });
     setCancelling(false);
     setShowCancel(false);
+  };
+
+  const handleSendPickupWa = async () => {
+    setSendingWa(true);
+    try {
+      const res = await fetch(`/api/orders/${order.id}/send-wa`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "pickup" }),
+      });
+      if (res.ok) setWaSent(true);
+      else {
+        const d = await res.json();
+        alert(d.error ?? "Gagal kirim WA");
+      }
+    } catch {
+      alert("Gagal kirim WA");
+    } finally {
+      setSendingWa(false);
+    }
   };
 
   const handlePaySuccess = (newPaid: number, isFullyPaid: boolean) => {
@@ -172,6 +194,17 @@ export function OrderCard({ order, onUpdate }: OrderCardProps) {
                 className="border-green-400 text-green-700 hover:bg-green-50"
               >
                 💰 Catat Pembayaran
+              </Button>
+            )}
+            {order.orderStatus === "DONE" && order.customerPhone && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleSendPickupWa}
+                loading={sendingWa}
+                className="border-green-300 text-green-700 hover:bg-green-50"
+              >
+                {waSent ? "✅ WA Terkirim" : "📲 Beritahu Siap Ambil"}
               </Button>
             )}
             <button

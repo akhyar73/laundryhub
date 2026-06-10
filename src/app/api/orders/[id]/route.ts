@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/get-session";
+import { sendWhatsApp, buildPickupMessage } from "@/lib/fonnte";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -57,7 +58,21 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
         where: { id: orderId },
         data: { orderStatus: next as any },
       });
-      return NextResponse.json({ ...updated, createdAt: updated.createdAt.toISOString(), updatedAt: updated.updatedAt.toISOString(), pickupAt: updated.pickupAt?.toISOString() ?? null });
+
+      // Auto-kirim notifikasi WA saat order selesai (fire-and-forget)
+      if (next === "DONE" && updated.customerPhone) {
+        sendWhatsApp(updated.customerPhone, buildPickupMessage(updated)).catch((err) =>
+          console.error("[auto-wa-pickup]", err)
+        );
+      }
+
+      return NextResponse.json({
+        ...updated,
+        createdAt: updated.createdAt.toISOString(),
+        updatedAt: updated.updatedAt.toISOString(),
+        pickupAt: updated.pickupAt?.toISOString() ?? null,
+        waSent: next === "DONE" && !!updated.customerPhone,
+      });
     }
 
     if (action === "cancel") {

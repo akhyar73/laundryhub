@@ -5,9 +5,9 @@ import { useSession } from "next-auth/react";
 import { ServiceSelector } from "@/components/pos/service-selector";
 import { Cart } from "@/components/pos/cart";
 import { OrderSuccessModal } from "@/components/pos/order-success-modal";
+import { QrisModal } from "@/components/pos/qris-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { formatRupiah } from "@/lib/utils";
 import type { CartItem, CompletedOrder, ServiceOption } from "@/components/pos/types";
 
@@ -21,7 +21,9 @@ export default function KasirPage() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [pickupAt, setPickupAt] = useState("");
-  const [paymentStatus, setPaymentStatus] = useState<"LUNAS" | "PIUTANG">("LUNAS");
+  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "QRIS" | "PIUTANG">("CASH");
+  const [showQrisModal, setShowQrisModal] = useState(false);
+  const [qrisLoading, setQrisLoading] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [voucherInfo, setVoucherInfo] = useState<{ valid: boolean; discountPct?: number; message?: string } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -93,38 +95,60 @@ export default function KasirPage() {
     return Object.keys(e).length === 0;
   };
 
+  const createOrder = async (paymentStatus: "LUNAS" | "PIUTANG") => {
+    const res = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim() || undefined,
+        notes: notes.trim() || undefined,
+        pickupAt: pickupAt || undefined,
+        paymentStatus,
+        voucherCode: voucherInfo?.valid ? voucherCode.trim() : undefined,
+        items: cart.map((i) => ({ serviceId: i.serviceId, quantity: i.quantity })),
+        createdById,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error ?? "Gagal membuat order");
+    }
+    return res.json();
+  };
+
   // Submit order
   const handleSubmit = async () => {
     if (!validate()) return;
+
+    if (paymentMethod === "QRIS") {
+      // Show QRIS modal first — order is created after kasir confirms payment
+      setShowQrisModal(true);
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: customerName.trim(),
-          customerPhone: customerPhone.trim() || undefined,
-          notes: notes.trim() || undefined,
-          pickupAt: pickupAt || undefined,
-          paymentStatus,
-          voucherCode: voucherInfo?.valid ? voucherCode.trim() : undefined,
-          items: cart.map((i) => ({ serviceId: i.serviceId, quantity: i.quantity })),
-          createdById,
-        }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        alert(err.error ?? "Gagal membuat order");
-        return;
-      }
-
-      const order = await res.json();
+      const paymentStatus = paymentMethod === "PIUTANG" ? "PIUTANG" : "LUNAS";
+      const order = await createOrder(paymentStatus);
       setCompletedOrder({ ...order, createdAt: order.createdAt });
-    } catch {
-      alert("Terjadi kesalahan. Coba lagi.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleQrisConfirm = async () => {
+    setQrisLoading(true);
+    try {
+      const order = await createOrder("LUNAS");
+      setShowQrisModal(false);
+      setCompletedOrder({ ...order, createdAt: order.createdAt });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.");
+    } finally {
+      setQrisLoading(false);
     }
   };
 
@@ -134,11 +158,12 @@ export default function KasirPage() {
     setCustomerPhone("");
     setNotes("");
     setPickupAt("");
-    setPaymentStatus("LUNAS");
+    setPaymentMethod("CASH");
     setVoucherCode("");
     setVoucherInfo(null);
     setErrors({});
     setCompletedOrder(null);
+    setShowQrisModal(false);
   };
 
   return (
@@ -237,26 +262,36 @@ export default function KasirPage() {
           )}
 
           {/* Payment type */}
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
             <button
-              onClick={() => setPaymentStatus("LUNAS")}
+              onClick={() => setPaymentMethod("CASH")}
               className={`flex-1 py-2.5 rounded-lg text-sm font-medium border-2 transition-colors ${
-                paymentStatus === "LUNAS"
+                paymentMethod === "CASH"
                   ? "border-green-500 bg-green-50 text-green-700"
                   : "border-gray-200 text-gray-500 hover:border-gray-300"
               }`}
             >
-              ✅ Bayar di Awal (Lunas)
+              ✅ Tunai
             </button>
             <button
-              onClick={() => setPaymentStatus("PIUTANG")}
+              onClick={() => setPaymentMethod("QRIS")}
               className={`flex-1 py-2.5 rounded-lg text-sm font-medium border-2 transition-colors ${
-                paymentStatus === "PIUTANG"
+                paymentMethod === "QRIS"
+                  ? "border-blue-500 bg-blue-50 text-blue-700"
+                  : "border-gray-200 text-gray-500 hover:border-gray-300"
+              }`}
+            >
+              📱 QRIS
+            </button>
+            <button
+              onClick={() => setPaymentMethod("PIUTANG")}
+              className={`flex-1 py-2.5 rounded-lg text-sm font-medium border-2 transition-colors ${
+                paymentMethod === "PIUTANG"
                   ? "border-red-500 bg-red-50 text-red-700"
                   : "border-gray-200 text-gray-500 hover:border-gray-300"
               }`}
             >
-              🔴 Bayar di Akhir (Piutang)
+              🔴 Piutang
             </button>
           </div>
 
@@ -286,10 +321,20 @@ export default function KasirPage() {
             disabled={cart.length === 0}
             className="w-full"
           >
-            {paymentStatus === "LUNAS" ? "Proses Pembayaran" : "Buat Order (Piutang)"}
+            {paymentMethod === "QRIS" ? "📱 Tampilkan QRIS" : paymentMethod === "PIUTANG" ? "Buat Order (Piutang)" : "Proses Pembayaran"}
           </Button>
         </div>
       </div>
+
+      {/* QRIS Modal */}
+      {showQrisModal && (
+        <QrisModal
+          totalAmount={total}
+          onConfirm={handleQrisConfirm}
+          onCancel={() => setShowQrisModal(false)}
+          loading={qrisLoading}
+        />
+      )}
 
       {/* Success Modal */}
       {completedOrder && (

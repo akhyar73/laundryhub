@@ -106,6 +106,8 @@ export async function POST(req: NextRequest) {
     const paidAmount = paymentStatus === "LUNAS" ? totalAmount : 0;
 
     // Transaksi DB: buat order + loyalty check + tandai voucher
+    let loyaltyVoucher: { code: string; description: string; expiresAt: string } | null = null;
+
     const order = await prisma.$transaction(async (tx) => {
       const newOrder = await tx.order.create({
         data: {
@@ -140,17 +142,24 @@ export async function POST(req: NextRequest) {
 
           // Auto-buat voucher gratis 5kg jika >= 50kg
           if (user.accumulatedKg >= 50) {
-            const voucherCode = generateVoucherCode(customerId);
+            const newVoucherCode = generateVoucherCode(customerId);
+            const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
             await tx.voucher.create({
               data: {
-                code: voucherCode,
+                code: newVoucherCode,
                 userId: customerId,
                 description: "Gratis 5kg (Loyalty Reward)",
                 discountKg: 5,
                 status: "ACTIVE",
-                expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90 hari
+                expiresAt,
               },
             });
+            // Simpan info untuk response
+            loyaltyVoucher = {
+              code: newVoucherCode,
+              description: "Gratis cuci 5kg",
+              expiresAt: expiresAt.toISOString(),
+            };
             // Reset akumulasi setelah reward
             await tx.user.update({
               where: { id: customerId },
@@ -171,7 +180,13 @@ export async function POST(req: NextRequest) {
       return newOrder;
     });
 
-    return NextResponse.json(order, { status: 201 });
+    return NextResponse.json({
+      ...order,
+      createdAt: order.createdAt.toISOString(),
+      updatedAt: order.updatedAt.toISOString(),
+      pickupAt: order.pickupAt?.toISOString() ?? null,
+      loyaltyVoucher,
+    }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/orders]", err);
     return NextResponse.json({ error: "Gagal membuat order" }, { status: 500 });

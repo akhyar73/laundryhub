@@ -37,4 +37,9 @@ export interface CompletedOrder {
     subtotal: number;
   }[];
   voucher?: { code: string } | null;
+  loyaltyVoucher?: {
+    code: string;
+    description: string;
+    expiresAt: string;
+  } | null;
 }

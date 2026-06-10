@@ -49,6 +49,27 @@ export function OrderSuccessModal({ order, onClose }: OrderSuccessModalProps) {
           <p className="text-sm text-gray-500 mt-1 font-mono">{order.orderCode}</p>
         </div>
 
+        {/* Loyalty Voucher Banner */}
+        {order.loyaltyVoucher && (
+          <div className="mx-6 mt-4 bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 rounded-xl p-4">
+            <div className="flex items-start gap-3">
+              <div className="text-2xl flex-shrink-0">🎉</div>
+              <div>
+                <p className="text-sm font-bold text-amber-800">Selamat! Voucher Loyalty Didapat!</p>
+                <p className="text-xs text-amber-700 mt-0.5">{order.loyaltyVoucher.description}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="font-mono text-xs font-bold bg-amber-100 text-amber-900 px-2 py-1 rounded-md tracking-wider">
+                    {order.loyaltyVoucher.code}
+                  </span>
+                  <span className="text-xs text-amber-600">
+                    Berlaku s.d. {new Date(order.loyaltyVoucher.expiresAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Summary */}
         <div className="p-6 space-y-3">
           <div className="flex justify-between text-sm">

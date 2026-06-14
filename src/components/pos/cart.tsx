@@ -12,12 +12,19 @@ interface CartProps {
 export function Cart({ items, onUpdateQty, onRemove }: CartProps) {
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-10 text-gray-400">
-        <svg className="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-        <p className="text-sm">Belum ada layanan dipilih</p>
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-3">
+          <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+              d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        </div>
+        <p className="text-sm font-medium text-gray-600">Keranjang kosong</p>
+        <p className="text-xs text-gray-400 mt-1">
+          Pilih layanan dari daftar
+          <span className="lg:hidden"> tab Layanan</span>
+          <span className="hidden lg:inline"> di sebelah kiri</span>
+        </p>
       </div>
     );
   }

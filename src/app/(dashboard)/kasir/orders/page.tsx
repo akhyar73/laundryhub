@@ -185,9 +185,12 @@ export default function OrdersPage() {
           <button
             disabled={page === 1 || loading}
             onClick={() => fetchOrders(page - 1)}
-            className="px-4 py-2 text-sm border border-gray-200 rounded-xl disabled:opacity-40 hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 text-sm border border-gray-200 rounded-xl disabled:opacity-40 hover:bg-gray-50 transition-colors"
           >
-            ← Sebelumnya
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            Sebelumnya
           </button>
           <span className="text-sm text-gray-500">
             Halaman {page} · {total} order
@@ -195,9 +198,12 @@ export default function OrdersPage() {
           <button
             disabled={page * 20 >= total || loading}
             onClick={() => fetchOrders(page + 1)}
-            className="px-4 py-2 text-sm border border-gray-200 rounded-xl disabled:opacity-40 hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 text-sm border border-gray-200 rounded-xl disabled:opacity-40 hover:bg-gray-50 transition-colors"
           >
-            Berikutnya →
+            Berikutnya
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
           </button>
         </div>
       )}

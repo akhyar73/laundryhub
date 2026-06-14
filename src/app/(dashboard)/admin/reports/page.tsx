@@ -7,6 +7,7 @@ import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Button } from "@/components/ui/button";
 import { exportReportToExcel } from "@/lib/excel";
+import { toast } from "@/lib/toast";
 
 interface ReportStats {
   totalOmset: number;
@@ -65,7 +66,7 @@ export default function ReportsPage() {
       setMonthly(data.monthly);
       setFetched(true);
     } catch (err: any) {
-      alert(err.message ?? "Gagal memuat laporan");
+      toast.error(err.message ?? "Gagal memuat laporan");
     } finally {
       setLoading(false);
     }

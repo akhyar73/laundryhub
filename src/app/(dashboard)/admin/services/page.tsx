@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatRupiah } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 
 type ServiceType = "KILOAN" | "SATUAN" | "EXPRESS";
 
@@ -46,12 +47,6 @@ export default function ServicesPage() {
   const [confirmDelete, setConfirmDelete] = useState<Service | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<Service | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
-
-  const showToast = (msg: string, type: "success" | "error" = "success") => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
-  };
 
   const fetchServices = useCallback(async () => {
     setLoading(true);
@@ -60,7 +55,7 @@ export default function ServicesPage() {
       const data = await res.json();
       setServices(data);
     } catch {
-      showToast("Gagal memuat data layanan", "error");
+      toast.error("Gagal memuat data layanan");
     } finally {
       setLoading(false);
     }
@@ -94,10 +89,10 @@ export default function ServicesPage() {
     });
     if (!res.ok) {
       const err = await res.json();
-      showToast(err.error ?? "Gagal menyimpan", "error");
+      toast.error(err.error ?? "Gagal menyimpan");
       return;
     }
-    showToast(id ? "Layanan berhasil diperbarui" : "Layanan berhasil ditambahkan");
+    toast.success(id ? "Layanan berhasil diperbarui" : "Layanan berhasil ditambahkan");
     setShowForm(false);
     setEditTarget(null);
     fetchServices();
@@ -114,10 +109,10 @@ export default function ServicesPage() {
         body: JSON.stringify({ isActive: !confirmToggle.isActive }),
       });
       if (!res.ok) throw new Error();
-      showToast(confirmToggle.isActive ? "Layanan dinonaktifkan" : "Layanan diaktifkan kembali");
+      toast.success(confirmToggle.isActive ? "Layanan dinonaktifkan" : "Layanan diaktifkan kembali");
       fetchServices();
     } catch {
-      showToast("Gagal mengubah status", "error");
+      toast.error("Gagal mengubah status");
     } finally {
       setActionLoading(false);
       setConfirmToggle(null);
@@ -132,10 +127,10 @@ export default function ServicesPage() {
       const res = await fetch(`/api/services/${confirmDelete.id}`, { method: "DELETE" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      showToast(data.deactivated ? data.message : "Layanan berhasil dihapus");
+      toast.success(data.deactivated ? data.message : "Layanan berhasil dihapus");
       fetchServices();
     } catch (e: any) {
-      showToast(e.message ?? "Gagal menghapus", "error");
+      toast.error(e.message ?? "Gagal menghapus");
     } finally {
       setActionLoading(false);
       setConfirmDelete(null);
@@ -144,15 +139,6 @@ export default function ServicesPage() {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white transition-all ${
-          toast.type === "success" ? "bg-green-600" : "bg-red-600"
-        }`}>
-          {toast.msg}
-        </div>
-      )}
-
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
@@ -209,14 +195,14 @@ export default function ServicesPage() {
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-x-auto">
+        <table className="w-full text-sm min-w-[560px]">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50">
               <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Layanan</th>
               <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tipe</th>
               <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Harga</th>
-              <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Transaksi</th>
+              <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide hidden sm:table-cell">Transaksi</th>
               <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
               <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
             </tr>
@@ -256,7 +242,7 @@ export default function ServicesPage() {
                     <span className="font-semibold text-gray-900">{formatRupiah(svc.price)}</span>
                     <span className="text-gray-400 text-xs">/{svc.unit}</span>
                   </td>
-                  <td className="px-4 py-4 text-center">
+                  <td className="px-4 py-4 text-center hidden sm:table-cell">
                     <span className="text-gray-600">{svc._count.orderItems}x</span>
                   </td>
                   <td className="px-4 py-4 text-center">
